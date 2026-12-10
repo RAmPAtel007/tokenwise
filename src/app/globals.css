@@ -11,13 +11,15 @@
   --surface-2: #ece8dd;
   --ink: #16140f;
   --ink-2: #5b574d;
-  --ink-3: #8e897c;
+  --ink-3: #6b665a;
   --line: #dad4c6;
   --line-strong: #c4bca9;
   --accent: #ff4f1a;
-  --accent-ink: #ffffff;
+  --accent-ink: #16140f;
   --accent-soft: #ffe3d6;
-  --good: #1e7a4c;
+  --accent-text: #b83409; /* accent for small text: 4.5:1+ on every light surface */
+  --accent-on-ink: #ff4f1a; /* accent on inverted (bg-ink) panels */
+  --good: #186640;
   --good-soft: #dcefe3;
   --bad: #b3261e;
   --bad-soft: #f8dcd9;
@@ -31,12 +33,14 @@
   --surface-2: #211e17;
   --ink: #f1ecdf;
   --ink-2: #aaa394;
-  --ink-3: #6f6a5e;
+  --ink-3: #959083;
   --line: #2c2920;
   --line-strong: #3d392d;
   --accent: #ff6a3d;
   --accent-ink: #120b06;
   --accent-soft: #3a1c10;
+  --accent-text: #ff6a3d;
+  --accent-on-ink: #b83409;
   --good: #4cc38a;
   --good-soft: #12301f;
   --bad: #ff7a70;
@@ -57,6 +61,8 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-accent-on-ink: var(--accent-on-ink);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-bad: var(--bad);

@@ -9,7 +9,9 @@ import { setTheme, themeStore, ui } from "@/lib/stores";
 
 const NAV = [
   { href: "/", label: "Explore" },
+  { href: "/pick", label: "Smart Pick" },
   { href: "/simulate", label: "Simulate" },
+  { href: "/router", label: "Router" },
   { href: "/duel", label: "Duel" },
   { href: "/map", label: "Value map" },
   { href: "/submissions", label: "Submissions" },
@@ -29,7 +31,7 @@ export function Header() {
           <span className="size-2 rounded-full bg-accent transition-transform group-hover:scale-125" aria-hidden />
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
           {NAV.map((n) => (
             <Link
               key={n.href}
@@ -73,7 +75,7 @@ export function Header() {
           </button>
           <button
             type="button"
-            className="grid size-9 place-items-center rounded-full border border-line md:hidden"
+            className="grid size-9 place-items-center rounded-full border border-line lg:hidden"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-label="Menu"
@@ -86,7 +88,7 @@ export function Header() {
         </div>
       </div>
       {open && (
-        <nav className="border-t border-line px-4 py-2 md:hidden" aria-label="Mobile">
+        <nav className="border-t border-line px-4 py-2 lg:hidden" aria-label="Mobile">
           {NAV.map((n) => (
             <Link
               key={n.href}

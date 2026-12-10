@@ -212,7 +212,7 @@ function ProviderPicker({ providers, selected, onChange }: { providers: Props["p
           })}
         </div>
         {count > 0 && (
-          <button type="button" onClick={() => onChange(undefined)} className="mt-1 w-full rounded-lg py-1.5 text-xs text-accent hover:bg-surface-2">
+          <button type="button" onClick={() => onChange(undefined)} className="mt-1 w-full rounded-lg py-1.5 text-xs text-accent-text hover:bg-surface-2">
             Clear providers
           </button>
         )}

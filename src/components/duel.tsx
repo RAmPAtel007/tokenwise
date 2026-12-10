@@ -184,7 +184,7 @@ function Verdict({ label, model, value, accent }: { label: string; model: ModelV
     <div className={cn("p-5", accent ? "bg-ink text-bg" : "bg-surface")}>
       <div className={cn("text-[11px] font-semibold tracking-[0.14em] uppercase", accent ? "text-bg/60" : "text-ink-3")}>{label}</div>
       <div className="mt-1 font-display text-2xl leading-tight">{model.name}</div>
-      <div className={cn("num mt-1 text-sm", accent ? "text-accent" : "text-ink-2")}>{value}</div>
+      <div className={cn("num mt-1 text-sm", accent ? "text-accent-text" : "text-ink-2")}>{value}</div>
     </div>
   );
 }
@@ -192,7 +192,7 @@ function Verdict({ label, model, value, accent }: { label: string; model: ModelV
 function Section({ title, cols, children }: { title: string; cols: React.CSSProperties; children: React.ReactNode }) {
   return (
     <section className="border-b border-line last:border-0">
-      <h3 className="px-4 pt-5 pb-2 text-[11px] font-semibold tracking-[0.14em] text-accent uppercase">{title}</h3>
+      <h3 className="px-4 pt-5 pb-2 text-[11px] font-semibold tracking-[0.14em] text-accent-text uppercase">{title}</h3>
       <div className="grid" style={cols}>{children}</div>
     </section>
   );

@@ -60,7 +60,7 @@ export function PriceHistory({ points }: { points: PricePoint[] }) {
             <li key={p.at} className="num flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2 last:border-0">
               <span>
                 {formatPrice(prev.input)} → <b>{formatPrice(p.input)}</b> in · {formatPrice(prev.output)} → <b>{formatPrice(p.output)}</b> out
-                {pct !== 0 && <span className={pct < 0 ? "ml-2 text-good" : "ml-2 text-bad"}>{pct > 0 ? "+" : ""}{pct.toFixed(0)}%</span>}
+                {pct !== 0 && <span className={pct < 0 ? "ml-2 text-good" : "ml-2 text-bad"}>{pct > 0 ? "+" : "−"}{Math.abs(pct).toFixed(0)}%</span>}
               </span>
               <span className="text-xs text-ink-3">
                 {formatDate(p.at.slice(0, 10))}

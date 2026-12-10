@@ -1,10 +1,12 @@
 # Tokenwise — AI Model Explorer & Cost Simulator
 
+[![CI](https://github.com/RAmPAtel007/tokenwise/actions/workflows/ci.yml/badge.svg)](https://github.com/RAmPAtel007/tokenwise/actions/workflows/ci.yml)
+
 **Live demo:** https://tokenwise-puce.vercel.app · **Repo:** https://github.com/RAmPAtel007/tokenwise
 
 Pick the right AI model in seconds, not spreadsheets. Tokenwise turns raw model specs (per-million-token prices, context windows, capabilities) into **what you'd actually pay each month** for a real workload. Then it lets you filter, duel and simulate your way to a decision.
 
-**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · SQLite via libSQL (`@libsql/client`, Turso-compatible) · Zod · Vitest
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · SQLite via libSQL (`@libsql/client`, Turso-compatible) · Zod · Vitest · Playwright + axe-core · GitHub Actions
 
 ## Quick start
 
@@ -18,7 +20,8 @@ There is no other setup. On first request the app creates `data/tokenwise.db` an
 | Script | What it does |
 |---|---|
 | `npm run dev` | Start the app (creates and seeds the SQLite DB automatically) |
-| `npm test` | 46 unit + API tests (filtering, cost precision, validation, moderation, budget mode, every endpoint) |
+| `npm test` | 59 unit + API tests (filtering, cost precision, validation, moderation, budget mode, Smart Pick, routing, every endpoint) |
+| `npm run e2e` | Production build + 17 Playwright browser tests, including an axe accessibility scan of every page (first run: `npx playwright install chromium`) |
 | `npm run build && npm start` | Production build |
 | `npm run typecheck` / `npm run lint` | TypeScript / ESLint |
 
@@ -48,6 +51,20 @@ Requires Node 20.9+. To reset the data, delete the `data/` folder.
 - **Price history.** Every model starts with its seed price, and each accepted report adds a point. The model page shows a step chart of input and output prices plus a change log linked to the report. Explorer rows show a **Price cut −25%** (or **Price up**) badge.
 - **Budget mode** in the simulator. Enter a monthly budget and it picks the **most intelligent model that fits** (ties go to the cheaper one), shows headroom, and dims every over-budget option. It is also available via `POST /api/estimate` with `budgetUsd`.
 - **Schema migrations.** A `meta.schema_version` table upgrades existing databases (a local file or Turso) in place, in a transaction.
+
+### Advanced features (added on Day 3)
+- **Smart Pick** (`/pick`): a transparent weighted decision matrix.
+  - Set how much cost, intelligence, context and speed matter (0–5 each, or pick a profile such as *Best quality* or *Realtime chat*), then mark must-have capabilities.
+  - Every model gets a **0–100 match score**. A stacked bar shows exactly how many points each priority contributed, and plain-language reasons explain it ("Cheapest option for your workload", "Trade-off: smaller context window").
+  - Must-haves are hard filters; excluded models are listed with what they are missing. Cost is scored for *your* workload, not list price.
+  - Also available as `POST /api/recommend`. No AI involved: it is plain, testable arithmetic.
+- **Traffic Router** (`/router`): model the way real teams cut LLM bills.
+  - Split requests across 2–3 tiers (for example 80% to a cheap model, 20% escalated to a frontier model). Moving one slider rebalances the others so shares always total 100%.
+  - Shows the routed monthly bill, how traffic share compares with cost share, savings per month and year vs. sending everything to the strongest tier, and a traffic-weighted intelligence score.
+  - Also available as `POST /api/route`.
+- **CI and browser tests.**
+  - GitHub Actions runs lint, types, unit tests and the production build on every push, then **Playwright end-to-end tests** against that build: search and URL state, the command palette, Smart Pick, the router, budget mode, the duel, and the full submit → moderate → price-history flow, plus a mobile run.
+  - Every page is scanned with **axe-core** for WCAG 2 A/AA violations. This found low-contrast tertiary text, white-on-orange buttons and a nested-interactive chart, all now fixed (new `accent-text` / `accent-on-ink` tokens keep orange text at 4.5:1 or better in both themes).
 
 ### Extras
 - **Workload-aware explorer.** The explorer's "Monthly" column prices every model for your chosen workload, and the same workload carries over to the simulator and duel.
@@ -84,8 +101,8 @@ Other decisions:
 Browser (React client components)
   │  fetch with AbortController          URL ⇄ state (history.replaceState)
   ▼
-Route handlers  /api/models · /api/models/[id] · /api/estimate · /api/submissions
-  │  validate(Zod schema)  →  pure logic (filter.ts, cost.ts)  →  repo.ts
+Route handlers  /api/models · /api/models/[id] · /api/estimate · /api/recommend · /api/route · /api/submissions
+  │  validate(Zod schema)  →  pure logic (filter.ts, cost.ts, smart-pick.ts, router.ts)  →  repo.ts
   ▼
 SQLite via libSQL: models (seeded from JSON) · submissions
   local file  ·  :memory: in tests  ·  Turso (hosted SQLite) in production
@@ -99,14 +116,19 @@ src/
     types.ts           Model, Capability, SpeedTier
     schemas.ts         Zod schemas shared by client and server (+ URL parse/serialize)
     filter.ts          pure search / filter / sort
-    cost.ts            integer-precise cost engine, workload presets, ranking
+    cost.ts            integer-precise cost engine, workload presets, ranking, budget pick
+    smart-pick.ts      weighted decision matrix with per-criterion contributions + reasons
+    router.ts          split-traffic cost model, share rebalancing
     stores.ts          tiny localStorage stores (duel, workload, theme) via useSyncExternalStore
   server/
     db.ts              libSQL connection (local file / Turso / memory), schema, auto-seed
     repo.ts            data access, the only code that touches SQL
     http.ts            consistent JSON responses, validation, errors, rate limit
+    moderation.ts      transactional accept/reject, ADMIN_TOKEN policy
   data/models.seed.json
-tests/                 cost, filter and API tests (in-memory SQLite)
+tests/                 unit + API tests (Vitest, in-memory SQLite)
+e2e/                   Playwright browser + axe accessibility tests
+.github/workflows/     CI: lint → types → unit → build → e2e
 ```
 
 ### Key technical decisions
@@ -144,6 +166,8 @@ The brief rules out user accounts, so moderation uses a shared secret instead of
 | `POST /api/estimate` | `{ inputTokens, outputTokens, cachedInputRatio?, requiredCapabilities?, budgetUsd?, limit? }` → models ranked by monthly cost, with an input/cached/output breakdown and a multiple of the cheapest |
 | `POST /api/submissions` | `{ type: "price_change", modelId, newInputPrice, newOutputPrice, sourceUrl, note?, contactEmail? }` or `{ type: "new_model", name, provider, inputPrice, outputPrice, contextWindow, capabilities, sourceUrl, … }` → `201` with the stored record (and a price diff) |
 | `GET /api/submissions` | Latest submissions |
+| `POST /api/recommend` | Smart Pick. `{ weights: { cost, intelligence, context, speed } (0–5), requiredCapabilities?, workload, limit? }` → models ranked by a 0–100 match score with per-criterion contributions and reasons; `meta.excluded` lists models missing a must-have |
+| `POST /api/route` | Traffic Router. `{ tiers: [{ modelId, share }] (1–3, shares total 100), workload }` → bill per tier, blended intelligence, and savings vs. all-strongest-tier |
 | `PATCH /api/submissions/{id}` | `{ action: "accept" | "reject", note? }` → applies the change to the catalog in one transaction and returns what changed. `409` if already reviewed. Requires `x-admin-token` when `ADMIN_TOKEN` is set |
 
 Example:
@@ -161,4 +185,5 @@ The 29-model seed (15 providers) is a snapshot of real list prices, context wind
 ## What I'd refine next
 - Measured latency and throughput per provider in place of the editorial speed tier.
 - Email or webhook notifications when a model on your duel list changes price.
-- Visual regression tests for the duel and value map, and end-to-end tests with Playwright.
+- Visual regression screenshots for the duel and value map.
+- Let Smart Pick learn weights from a few "which would you choose?" comparisons.

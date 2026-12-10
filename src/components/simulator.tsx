@@ -207,7 +207,7 @@ export function Simulator({ catalog, initialCaps, initialBudget }: { catalog: Mo
               </div>
               <p className="text-sm text-ink-2">
                 Picking well saves <b className="num text-ink">{formatUsd(worst.totalUsd - best.totalUsd)}</b> a month —{" "}
-                <b className="num text-accent">{worst.multipleOfCheapest}×</b> the price for the same workload.
+                <b className="num text-accent-text">{worst.multipleOfCheapest}×</b> the price for the same workload.
               </p>
             </div>
           </div>

@@ -89,7 +89,7 @@ export function Explorer({ initialQuery, initialItems, catalogSize, providers, s
         <p className="text-sm text-ink-2" aria-live="polite">
           <span className="num font-semibold text-ink">{items.length}</span> of {catalogSize} models
           {activeFilters > 0 && (
-            <button type="button" onClick={reset} className="ml-3 inline-flex items-center gap-1 text-accent hover:underline">
+            <button type="button" onClick={reset} className="ml-3 inline-flex items-center gap-1 text-accent-text hover:underline">
               <RotateCcw className="size-3" /> Reset {activeFilters} filter{activeFilters > 1 ? "s" : ""}
             </button>
           )}

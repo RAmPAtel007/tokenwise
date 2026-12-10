@@ -34,7 +34,7 @@ export default async function SubmissionsPage({ searchParams }: PageProps<"/subm
     <div className="space-y-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
-          <p className="mb-3 text-[11px] font-semibold tracking-[0.16em] text-accent uppercase">Community</p>
+          <p className="mb-3 text-[11px] font-semibold tracking-[0.16em] text-accent-text uppercase">Community</p>
           <h1 className="font-display text-5xl leading-[0.95] tracking-tight">Submissions &amp; moderation</h1>
           <p className="mt-3 text-[15px] text-ink-2">
             Reports arrive via <code className="num text-sm">POST /api/submissions</code>. Accepting a price change updates the catalog and its price history in one transaction; accepting a new model adds it to the explorer.

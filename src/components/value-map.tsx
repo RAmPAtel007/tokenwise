@@ -61,7 +61,7 @@ export function ValueMap({ models }: { models: ModelView[] }) {
       </div>
 
       <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Scatter plot of blended price versus intelligence index">
+        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="group" aria-label="Scatter plot of blended price versus intelligence index">
           {yTicks.map((t) => (
             <g key={`y${t}`}>
               <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeDasharray={t ? "3 4" : undefined} />
@@ -124,7 +124,7 @@ export function ValueMap({ models }: { models: ModelView[] }) {
               <span className="text-ink-2">Blended</span><span className="text-right">{formatPrice(hover.blendedPrice)}</span>
               <span className="text-ink-2">Intelligence</span><span className="text-right">{hover.intelligenceIndex}</span>
             </div>
-            <div className={cn("mt-2 font-medium", frontierIds.has(hover.id) ? "text-accent" : "text-ink-3")}>
+            <div className={cn("mt-2 font-medium", frontierIds.has(hover.id) ? "text-accent-text" : "text-ink-3")}>
               {frontierIds.has(hover.id) ? "On the value frontier" : "A cheaper or smarter option exists"}
             </div>
           </div>

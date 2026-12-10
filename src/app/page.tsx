@@ -20,7 +20,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/">) {
     <div className="space-y-10">
       <section className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-end">
         <div>
-          <p className="mb-4 text-[11px] font-semibold tracking-[0.16em] text-accent uppercase">AI model explorer &amp; cost simulator</p>
+          <p className="mb-4 text-[11px] font-semibold tracking-[0.16em] text-accent-text uppercase">AI model explorer &amp; cost simulator</p>
           <h1 className="font-display text-[44px] leading-[0.95] tracking-tight sm:text-[68px]">
             Pick the right model
             <br />

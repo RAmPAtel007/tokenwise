@@ -84,6 +84,23 @@ export const moderationSchema = z.object({
   note: z.string().trim().max(300).optional(),
 });
 
+const weight = z.number().min(0).max(5);
+
+/** POST /api/recommend body — Smart Pick */
+export const recommendRequestSchema = z.object({
+  weights: z
+    .object({ cost: weight, intelligence: weight, context: weight, speed: weight })
+    .refine((w) => w.cost + w.intelligence + w.context + w.speed > 0, "Give at least one criterion some weight"),
+  requiredCapabilities: z.array(z.enum(CAPABILITIES)).max(CAPABILITIES.length).default([]),
+  workload: z.object({
+    inputTokens: z.number().int().min(0).max(1e12),
+    outputTokens: z.number().int().min(0).max(1e12),
+    cachedInputRatio: z.number().min(0).max(1).default(0),
+  }),
+  limit: z.number().int().min(1).max(100).optional(),
+});
+export type RecommendRequest = z.input<typeof recommendRequestSchema>;
+
 /** Flatten Zod issues into { field: message } for forms and API errors. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};

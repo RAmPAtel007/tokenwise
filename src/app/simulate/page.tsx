@@ -15,7 +15,7 @@ export default async function SimulatePage({ searchParams }: PageProps<"/simulat
   return (
     <div className="space-y-8">
       <header className="max-w-3xl">
-        <p className="mb-3 text-[11px] font-semibold tracking-[0.16em] text-accent uppercase">Monthly cost simulator</p>
+        <p className="mb-3 text-[11px] font-semibold tracking-[0.16em] text-accent-text uppercase">Monthly cost simulator</p>
         <h1 className="font-display text-5xl leading-[0.95] tracking-tight sm:text-6xl">What will it actually cost?</h1>
         <p className="mt-4 text-[15px] text-ink-2">
           Describe your traffic once. Every model is priced for that exact workload — input, cached input and output billed separately — and ranked cheapest first.

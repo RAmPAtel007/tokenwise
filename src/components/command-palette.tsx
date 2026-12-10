@@ -132,6 +132,8 @@ export function CommandPalette({ catalog }: { catalog: ModelView[] }) {
     list.push(
       { id: "g:explore", group: "Go to", label: "Explore models", icon: <ArrowRight className="size-4" />, run: () => router.push("/") },
       { id: "g:simulate", group: "Go to", label: "Cost simulator", keywords: "estimate monthly bill", icon: <Calculator className="size-4" />, run: () => router.push("/simulate") },
+      { id: "g:pick", group: "Go to", label: "Smart Pick — rank models by what matters to you", keywords: "recommend score weights best choose", icon: <Sparkles className="size-4" />, run: () => router.push("/pick") },
+      { id: "g:router", group: "Go to", label: "Traffic Router — split requests across models", keywords: "route cascade savings tiers mix", icon: <Calculator className="size-4" />, run: () => router.push("/router") },
       { id: "g:duel", group: "Go to", label: "Model Duel", keywords: "compare versus", icon: <Swords className="size-4" />, run: () => router.push("/duel") },
       { id: "g:map", group: "Go to", label: "Value map", keywords: "chart scatter pareto", icon: <Sparkles className="size-4" />, run: () => router.push("/map") },
       { id: "g:subs", group: "Go to", label: "Community submissions", icon: <ArrowRight className="size-4" />, run: () => router.push("/submissions") },
