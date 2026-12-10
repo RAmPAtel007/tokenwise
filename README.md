@@ -2,7 +2,7 @@
 
 Pick the right AI model in seconds, not spreadsheets. Tokenwise turns raw model specs (per-million-token prices, context windows, capabilities) into **what you'd actually pay each month** for a real workload. Then it lets you filter, duel and simulate your way to a decision.
 
-**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · SQLite (`better-sqlite3`) · Zod · Vitest
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · SQLite via libSQL (`@libsql/client`, Turso-compatible) · Zod · Vitest
 
 ## Quick start
 
@@ -77,7 +77,8 @@ Browser (React client components)
 Route handlers  /api/models · /api/models/[id] · /api/estimate · /api/submissions
   │  validate(Zod schema)  →  pure logic (filter.ts, cost.ts)  →  repo.ts
   ▼
-SQLite (better-sqlite3): models (seeded from JSON) · submissions
+SQLite via libSQL: models (seeded from JSON) · submissions
+  local file  ·  :memory: in tests  ·  Turso (hosted SQLite) in production
 ```
 
 ```
@@ -91,7 +92,7 @@ src/
     cost.ts            integer-precise cost engine, workload presets, ranking
     stores.ts          tiny localStorage stores (duel, workload, theme) via useSyncExternalStore
   server/
-    db.ts              SQLite connection, schema, auto-seed
+    db.ts              libSQL connection (local file / Turso / memory), schema, auto-seed
     repo.ts            data access, the only code that touches SQL
     http.ts            consistent JSON responses, validation, errors, rate limit
   data/models.seed.json
@@ -107,10 +108,17 @@ tests/                 cost, filter and API tests (in-memory SQLite)
 - **One set of rules, two places.** `schemas.ts` is imported by the form (live errors) and the API (authoritative check). Database rules the client can't know run only on the server: the model exists, the price actually changed, the name isn't a duplicate.
 - **Pure core, thin edges.** Filtering and costing are pure functions, unit-tested without a database or HTTP. Route handlers just validate, call the logic and serialize.
 - **Server-rendered first paint, client-side updates.** The page renders initial results from the URL on the server, so a shared link opens with results already there. After that, the client calls the API and keeps the URL in sync with `history.replaceState`, so updates need no server re-render.
-- **SQLite over a JSON file.** It gives real constraints (`CHECK`, foreign keys), atomic writes and indexes, with zero setup. The seed lives in reviewable JSON and loads in a single transaction.
+- **SQLite over a JSON file, through libSQL.** It gives real constraints (`CHECK`, foreign keys), atomic writes and indexes, with zero setup. The seed lives in reviewable JSON and loads in one atomic batch. libSQL means the same code runs against a local file, an in-memory DB for tests, or Turso (hosted SQLite) in production.
 - **Consistent API errors.** Every error has the shape `{ error: { code, message, fields? } }`, with field-level messages and the right status: 404, 415, 422 or 429. A small per-IP rate limiter protects the one write endpoint.
 
 ---
+
+## Deployment (Vercel)
+
+Import the repo in Vercel. No settings are needed: Next.js is detected automatically.
+
+- **Without extra settings (demo mode):** the app seeds a fresh SQLite copy in `/tmp` on each server instance. Browsing, filtering, the simulator and the duel all work fully. Submissions are validated and saved, but they are temporary, and the submissions page says so.
+- **With Turso (persistent):** create a free database at [turso.tech](https://turso.tech), then add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` as Vercel environment variables and redeploy. The tables are created and seeded on the first request, with no code change (see `.env.example`).
 
 ## API
 

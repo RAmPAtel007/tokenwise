@@ -5,8 +5,8 @@ const nextConfig: NextConfig = {
   // few milliseconds, so the classic request-time rendering model is the
   // simplest correct choice (no Cache Components layer to invalidate).
   cacheComponents: false,
-  // Native SQLite driver must stay a Node.js require, not be bundled.
-  serverExternalPackages: ["better-sqlite3"],
+  // libSQL ships native bindings; keep it a plain Node.js require instead of bundling it.
+  serverExternalPackages: ["@libsql/client", "libsql"],
   turbopack: {
     rules: {
       "*.css": {

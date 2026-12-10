@@ -9,7 +9,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/">) {
   // First paint is server-rendered from the same query logic the API uses,
   // so a shared link like /?caps=vision&maxPrice=1 loads with results — no spinner.
   const query = parseModelQuery(await searchParams);
-  const all = getAllModels();
+  const all = await getAllModels();
   const { items, catalogSize } = queryModels(all, query);
   const prices = all.map(blendedPrice).filter((p) => p > 0);
   const scale = { minPrice: Math.min(...prices), maxPrice: Math.max(...prices), maxContext: Math.max(...all.map((m) => m.contextWindow)) };

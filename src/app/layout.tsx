@@ -29,10 +29,10 @@ export const viewport: Viewport = {
 // Applied before first paint so the saved theme never flashes.
 const themeScript = `try{var t=JSON.parse(localStorage.getItem('tokenwise:theme'));if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}`;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   // The catalog is tiny (≈30 rows); the palette, duel tray and submit form all
   // need it, so it's read once here and handed to those client components.
-  const catalog = getAllModels().map(toView);
+  const catalog = (await getAllModels()).map(toView);
 
   return (
     <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${serif.variable} antialiased`}>

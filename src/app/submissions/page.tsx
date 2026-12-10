@@ -3,14 +3,16 @@ import { SubmitButton } from "@/components/submit-button";
 import { Card } from "@/components/ui";
 import { formatPrice, formatTokens } from "@/lib/format";
 import { CAPABILITY_LABELS } from "@/lib/types";
-import { getModel, listSubmissions } from "@/server/repo";
+import { storageMode } from "@/server/db";
+import { getAllModels, listSubmissions } from "@/server/repo";
 
 export const metadata: Metadata = { title: "Community submissions" };
 // Always read the latest rows from SQLite.
 export const dynamic = "force-dynamic";
 
-export default function SubmissionsPage() {
-  const subs = listSubmissions(100);
+export default async function SubmissionsPage() {
+  const [subs, catalog] = await Promise.all([listSubmissions(100), getAllModels()]);
+  const byId = new Map(catalog.map((m) => [m.id, m]));
   return (
     <div className="space-y-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -22,6 +24,12 @@ export default function SubmissionsPage() {
         <SubmitButton />
       </header>
 
+      {storageMode() === "demo" && (
+        <p className="rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
+          <b>Demo deployment:</b> submissions are validated and stored, but in a temporary database that resets when the server restarts. Run it locally or connect Turso (see README) for permanent storage.
+        </p>
+      )}
+
       {subs.length === 0 ? (
         <Card className="px-6 py-16 text-center">
           <p className="font-display text-3xl">No submissions yet</p>
@@ -31,7 +39,7 @@ export default function SubmissionsPage() {
         <ul className="space-y-3">
           {subs.map((s) => {
             const p = s.payload;
-            const model = s.modelId ? getModel(s.modelId) : null;
+            const model = s.modelId ? (byId.get(s.modelId) ?? null) : null;
             return (
               <li key={s.id}>
                 <Card className="grid gap-4 p-5 sm:grid-cols-[80px_1fr_auto] sm:items-center">

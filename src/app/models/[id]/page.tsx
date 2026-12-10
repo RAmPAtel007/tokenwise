@@ -12,12 +12,12 @@ import { getAllModels, getModel } from "@/server/repo";
 type Props = PageProps<"/models/[id]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const m = getModel(decodeURIComponent((await params).id));
+  const m = await getModel(decodeURIComponent((await params).id));
   return m ? { title: `${m.name} pricing & specs`, description: m.description ?? undefined } : { title: "Model not found" };
 }
 
 export default async function ModelPage({ params }: Props) {
-  const found = getModel(decodeURIComponent((await params).id));
+  const found = await getModel(decodeURIComponent((await params).id));
   if (!found) notFound();
   const m = toView(found);
   const presetCosts = WORKLOAD_PRESETS.map((p) => ({ ...p, cost: estimateMonthlyCost(m, p) }));
@@ -25,7 +25,7 @@ export default async function ModelPage({ params }: Props) {
 
   // Alternatives: models with every capability this one has, ranked by how close their price is.
   const required = CAPABILITIES.filter((c) => m.capabilities[c] && c !== "open_weights");
-  const alternatives = getAllModels()
+  const alternatives = (await getAllModels())
     .map(toView)
     .filter((x) => x.id !== m.id && required.every((c) => x.capabilities[c]))
     .sort((a, b) => a.blendedPrice - b.blendedPrice)

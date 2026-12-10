@@ -10,7 +10,7 @@ import { getAllModels } from "@/server/repo";
  */
 export const POST = route(async (req) => {
   const body = validate(estimateRequestSchema, await readJson(req), "estimate request");
-  const ranked = rankByCost(getAllModels(), body, body.requiredCapabilities);
+  const ranked = rankByCost(await getAllModels(), body, body.requiredCapabilities);
   const rows = body.limit ? ranked.slice(0, body.limit) : ranked;
   return json(
     rows.map((r) => ({ rank: r.rank, modelId: r.model.id, name: r.model.name, provider: r.model.provider, ...r.cost, multipleOfCheapest: r.multipleOfCheapest })),

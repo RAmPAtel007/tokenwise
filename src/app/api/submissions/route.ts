@@ -3,7 +3,7 @@ import { ApiError, json, rateLimit, readJson, route, validate } from "@/server/h
 import { createSubmission, getAllModels, getModel, listSubmissions } from "@/server/repo";
 
 /** GET /api/submissions — latest community submissions (newest first). */
-export const GET = route(() => json(listSubmissions(50)));
+export const GET = route(async () => json(await listSubmissions(50)));
 
 /**
  * POST /api/submissions — suggest a new model or report a price change.
@@ -16,7 +16,7 @@ export const POST = route(async (req) => {
   // Business rules that need the database (shape is already validated).
   let diff: Record<string, { from: number | null; to: number }> | undefined;
   if (body.type === "price_change") {
-    const model = getModel(body.modelId);
+    const model = await getModel(body.modelId);
     if (!model) throw new ApiError(422, "validation_error", "Invalid submission.", { modelId: "Unknown model" });
     if (model.pricing.input === body.newInputPrice && model.pricing.output === body.newOutputPrice) {
       throw new ApiError(422, "validation_error", "Invalid submission.", { newInputPrice: "These match the current prices" });
@@ -26,10 +26,10 @@ export const POST = route(async (req) => {
       outputPrice: { from: model.pricing.output, to: body.newOutputPrice },
     };
   } else {
-    const exists = getAllModels().some((m) => m.name.toLowerCase() === body.name.toLowerCase());
+    const exists = (await getAllModels()).some((m) => m.name.toLowerCase() === body.name.toLowerCase());
     if (exists) throw new ApiError(422, "validation_error", "Invalid submission.", { name: "This model is already in the catalog" });
   }
 
-  const saved = createSubmission(body);
+  const saved = await createSubmission(body);
   return json({ ...saved, diff }, { status: 201 });
 });
