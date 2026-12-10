@@ -1,5 +1,7 @@
 # Tokenwise — AI Model Explorer & Cost Simulator
 
+**Live demo:** https://tokenwise-puce.vercel.app · **Repo:** https://github.com/RAmPAtel007/tokenwise
+
 Pick the right AI model in seconds, not spreadsheets. Tokenwise turns raw model specs (per-million-token prices, context windows, capabilities) into **what you'd actually pay each month** for a real workload. Then it lets you filter, duel and simulate your way to a decision.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · SQLite via libSQL (`@libsql/client`, Turso-compatible) · Zod · Vitest
