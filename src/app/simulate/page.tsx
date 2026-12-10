@@ -23,7 +23,7 @@ export default async function SimulatePage({ searchParams }: PageProps<"/simulat
       </header>
       {/* A shared link (/simulate?in=…&out=…) seeds the workload once, then the page owns it. */}
       <SimulatorUrlSync inputTokens={num(sp.in)} outputTokens={num(sp.out)} cachedInputRatio={num(sp.cache)} />
-      <Simulator catalog={(await getAllModels()).map(toView)} initialCaps={caps} />
+      <Simulator catalog={(await getAllModels()).map((m) => toView(m))} initialCaps={caps} initialBudget={num(sp.budget)} />
     </div>
   );
 }

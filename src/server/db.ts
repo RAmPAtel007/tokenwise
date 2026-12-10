@@ -57,11 +57,62 @@ function connectionConfig(): { url: string; authToken?: string; mode: StorageMod
   return { url: `file:${process.env.TOKENWISE_DB ?? "data/tokenwise.db"}`, mode: "local" };
 }
 
+/**
+ * Forward-only migrations, tracked in a tiny `meta` table so existing
+ * databases (a dev's local file, a Turso instance) upgrade in place.
+ */
+const MIGRATIONS: { version: number; sql: string }[] = [
+  {
+    // v2: moderation fields + price history.
+    version: 2,
+    sql: `
+      ALTER TABLE submissions ADD COLUMN reviewed_at TEXT;
+      ALTER TABLE submissions ADD COLUMN review_note TEXT;
+      CREATE TABLE IF NOT EXISTS price_history (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        model_id            TEXT NOT NULL REFERENCES models(id),
+        input_price         REAL NOT NULL,
+        output_price        REAL NOT NULL,
+        source              TEXT NOT NULL CHECK (source IN ('seed','submission')),
+        submission_id       INTEGER REFERENCES submissions(id),
+        effective_at        TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS price_history_model_idx ON price_history (model_id, effective_at);
+      -- Every model starts with its seed price as the first history point.
+      INSERT INTO price_history (model_id, input_price, output_price, source, effective_at)
+        SELECT id, input_price, output_price, 'seed', '${seed.snapshotDate}T00:00:00.000Z' FROM models;
+    `,
+  },
+];
+
+async function migrate(client: Client) {
+  await client.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+  const { rows } = await client.execute("SELECT value FROM meta WHERE key = 'schema_version'");
+  let version = rows[0] ? Number(rows[0].value) : 1;
+  for (const m of MIGRATIONS) {
+    if (m.version <= version) continue;
+    // batch("write") is a single transaction on a local file and on Turso alike.
+    const statements = m.sql
+      .split(";")
+      .map((s) => s.replace(/--.*$/gm, "").trim())
+      .filter(Boolean);
+    await client.batch(
+      [
+        ...statements,
+        { sql: "INSERT INTO meta (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", args: [String(m.version)] },
+      ],
+      "write",
+    );
+    version = m.version;
+  }
+}
+
 async function open(): Promise<Client> {
   const { url, authToken } = connectionConfig();
   const client = createClient({ url, authToken });
   await client.executeMultiple(SCHEMA);
   await seedIfEmpty(client);
+  await migrate(client);
   return client;
 }
 
@@ -69,6 +120,7 @@ async function seedIfEmpty(client: Client) {
   const { rows } = await client.execute("SELECT COUNT(*) AS n FROM models");
   if (Number(rows[0].n) > 0) return;
   // One atomic batch: either the whole catalog lands or none of it does.
+  // (Seed price-history rows are added by migration v2, which runs next.)
   await client.batch(
     (seed.models as Model[]).map((m) => ({
       sql: `INSERT OR IGNORE INTO models (id, name, provider_id, input_price, output_price, context_window, speed_tier, data)

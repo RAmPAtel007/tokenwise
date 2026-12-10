@@ -18,7 +18,7 @@ There is no other setup. On first request the app creates `data/tokenwise.db` an
 | Script | What it does |
 |---|---|
 | `npm run dev` | Start the app (creates and seeds the SQLite DB automatically) |
-| `npm test` | 36 unit + API tests (filtering, cost precision, validation, every endpoint) |
+| `npm test` | 46 unit + API tests (filtering, cost precision, validation, moderation, budget mode, every endpoint) |
 | `npm run build && npm start` | Production build |
 | `npm run typecheck` / `npm run lint` | TypeScript / ESLint |
 
@@ -40,6 +40,14 @@ Requires Node 20.9+. To reset the data, delete the `data/` folder.
   - a **live JSON preview**, plus a before → after price diff with % change
   - saved to SQLite through `POST /api/submissions`
 - **Polish:** responsive mobile layout, loading skeletons, an empty state with one-click reset, keyboard accessibility (visible focus rings, skip link, ARIA labels and states on controls, `?` for shortcuts), and light/dark themes with no flash on load.
+
+### Advanced features (added on Day 2)
+- **Moderation workflow** (`/submissions`): Pending, Accepted, Rejected and All tabs, with Accept and Reject buttons and an optional review note.
+  - Accepting a **price change** updates the catalog. Accepting a **new model** adds it to the explorer.
+  - Each acceptance runs in **one write transaction**: a status check, the catalog update and a price-history row. A submission can never be applied twice (the second attempt gets a `409`).
+- **Price history.** Every model starts with its seed price, and each accepted report adds a point. The model page shows a step chart of input and output prices plus a change log linked to the report. Explorer rows show a **Price cut −25%** (or **Price up**) badge.
+- **Budget mode** in the simulator. Enter a monthly budget and it picks the **most intelligent model that fits** (ties go to the cheaper one), shows headroom, and dims every over-budget option. It is also available via `POST /api/estimate` with `budgetUsd`.
+- **Schema migrations.** A `meta.schema_version` table upgrades existing databases (a local file or Turso) in place, in a transaction.
 
 ### Extras
 - **Workload-aware explorer.** The explorer's "Monthly" column prices every model for your chosen workload, and the same workload carries over to the simulator and duel.
@@ -122,15 +130,21 @@ Import the repo in Vercel. No settings are needed: Next.js is detected automatic
 - **Without extra settings (demo mode):** the app seeds a fresh SQLite copy in `/tmp` on each server instance. Browsing, filtering, the simulator and the duel all work fully. Submissions are validated and saved, but they are temporary, and the submissions page says so.
 - **With Turso (persistent):** create a free database at [turso.tech](https://turso.tech), then add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` as Vercel environment variables and redeploy. The tables are created and seeded on the first request, with no code change (see `.env.example`).
 
+### Moderation access
+The brief rules out user accounts, so moderation uses a shared secret instead of logins:
+- **`ADMIN_TOKEN` set:** every review request must send it in the `x-admin-token` header. The UI asks for it once per browser session.
+- **`ADMIN_TOKEN` not set:** moderation is open on local, test and demo storage, which is all disposable. It is refused on persistent Turso data.
+
 ## API
 
 | Method & path | Purpose |
 |---|---|
 | `GET /api/models` | Search, filter and sort. Params: `q`, `caps` (csv), `providers`, `speed`, `maxPrice` (blended $/1M), `minContext`, `sort` (`price`, `context`, `intelligence`, `newest`, `name`), `order` |
-| `GET /api/models/{id}` | Full specs plus the monthly cost at each preset workload |
-| `POST /api/estimate` | `{ inputTokens, outputTokens, cachedInputRatio?, requiredCapabilities?, limit? }` → models ranked by monthly cost, with an input/cached/output breakdown and a multiple of the cheapest |
+| `GET /api/models/{id}` | Full specs, the monthly cost at each preset workload, and price history |
+| `POST /api/estimate` | `{ inputTokens, outputTokens, cachedInputRatio?, requiredCapabilities?, budgetUsd?, limit? }` → models ranked by monthly cost, with an input/cached/output breakdown and a multiple of the cheapest |
 | `POST /api/submissions` | `{ type: "price_change", modelId, newInputPrice, newOutputPrice, sourceUrl, note?, contactEmail? }` or `{ type: "new_model", name, provider, inputPrice, outputPrice, contextWindow, capabilities, sourceUrl, … }` → `201` with the stored record (and a price diff) |
 | `GET /api/submissions` | Latest submissions |
+| `PATCH /api/submissions/{id}` | `{ action: "accept" | "reject", note? }` → applies the change to the catalog in one transaction and returns what changed. `409` if already reviewed. Requires `x-admin-token` when `ADMIN_TOKEN` is set |
 
 Example:
 
@@ -145,7 +159,6 @@ curl -X POST http://localhost:3000/api/estimate -H "Content-Type: application/js
 The 29-model seed (15 providers) is a snapshot of real list prices, context windows and capabilities from the open [models.dev](https://models.dev) catalog. The intelligence scores are the Artificial Analysis Intelligence Index. The **speed tier** (fast / balanced / deep) is an editorial classification by model class, not a measured latency benchmark.
 
 ## What I'd refine next
-- A moderation view to accept or reject submissions and apply accepted changes to the catalog, with price history.
 - Measured latency and throughput per provider in place of the editorial speed tier.
-- A "budget mode" for the simulator: "best model under $X a month for this workload".
+- Email or webhook notifications when a model on your duel list changes price.
 - Visual regression tests for the duel and value map, and end-to-end tests with Playwright.

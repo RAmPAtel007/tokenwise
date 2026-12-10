@@ -4,7 +4,7 @@
  */
 import { blendedPrice } from "./cost";
 import type { ModelQuery, SortKey } from "./schemas";
-import type { Model, ModelView } from "./types";
+import type { Model, ModelView, PriceChange } from "./types";
 
 export const DEFAULT_ORDER: Record<SortKey, "asc" | "desc"> = {
   price: "asc",
@@ -14,8 +14,9 @@ export const DEFAULT_ORDER: Record<SortKey, "asc" | "desc"> = {
   name: "asc",
 };
 
-export function toView(m: Model): ModelView {
-  return { ...m, blendedPrice: blendedPrice(m) };
+export function toView(m: Model, changes?: Map<string, PriceChange>): ModelView {
+  const change = changes?.get(m.id);
+  return { ...m, blendedPrice: blendedPrice(m), ...(change ? { priceChange: change } : {}) };
 }
 
 function matchesText(m: Model, q: string): boolean {
@@ -31,12 +32,12 @@ export interface ModelQueryResult {
   catalogSize: number;
 }
 
-export function queryModels(models: Model[], query: ModelQuery): ModelQueryResult {
+export function queryModels(models: Model[], query: ModelQuery, changes?: Map<string, PriceChange>): ModelQueryResult {
   const order = query.order ?? DEFAULT_ORDER[query.sort];
   const dir = order === "asc" ? 1 : -1;
 
   const items = models
-    .map(toView)
+    .map((m) => toView(m, changes))
     .filter((m) => !query.q || matchesText(m, query.q))
     .filter((m) => !query.caps?.length || query.caps.every((c) => m.capabilities[c]))
     .filter((m) => !query.providers?.length || query.providers.includes(m.providerId))

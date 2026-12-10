@@ -16,7 +16,7 @@ export default async function DuelPage({ searchParams }: PageProps<"/duel">) {
         <h1 className="font-display text-5xl leading-[0.95] tracking-tight sm:text-6xl">Head to head.</h1>
         <p className="mt-4 text-[15px] text-ink-2">Price gaps as multiples, context windows drawn to scale, and every capability difference flagged.</p>
       </header>
-      <Duel catalog={(await getAllModels()).map(toView)} urlIds={urlIds} />
+      <Duel catalog={(await getAllModels()).map((m) => toView(m))} urlIds={urlIds} />
     </div>
   );
 }

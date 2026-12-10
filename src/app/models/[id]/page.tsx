@@ -7,7 +7,8 @@ import { estimateMonthlyCost, WORKLOAD_PRESETS } from "@/lib/cost";
 import { toView } from "@/lib/filter";
 import { formatDate, formatPrice, formatTokens, formatUsd } from "@/lib/format";
 import { CAPABILITIES } from "@/lib/types";
-import { getAllModels, getModel } from "@/server/repo";
+import { PriceHistory } from "@/components/price-history";
+import { getAllModels, getModel, getPriceHistory } from "@/server/repo";
 
 type Props = PageProps<"/models/[id]">;
 
@@ -19,14 +20,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ModelPage({ params }: Props) {
   const found = await getModel(decodeURIComponent((await params).id));
   if (!found) notFound();
-  const m = toView(found);
+  const [m, history] = [toView(found), await getPriceHistory(found.id)];
   const presetCosts = WORKLOAD_PRESETS.map((p) => ({ ...p, cost: estimateMonthlyCost(m, p) }));
   const maxPreset = Math.max(...presetCosts.map((p) => p.cost.totalUsd), 0.01);
 
   // Alternatives: models with every capability this one has, ranked by how close their price is.
   const required = CAPABILITIES.filter((c) => m.capabilities[c] && c !== "open_weights");
   const alternatives = (await getAllModels())
-    .map(toView)
+    .map((m) => toView(m))
     .filter((x) => x.id !== m.id && required.every((c) => x.capabilities[c]))
     .sort((a, b) => a.blendedPrice - b.blendedPrice)
     .filter((x) => x.blendedPrice < m.blendedPrice || (x.intelligenceIndex ?? 0) > (m.intelligenceIndex ?? 0))
@@ -106,6 +107,11 @@ export default async function ModelPage({ params }: Props) {
           </div>
         </Card>
       </section>
+
+      <Card className="p-6">
+        <Eyebrow>Price history</Eyebrow>
+        <div className="mt-4"><PriceHistory points={history} /></div>
+      </Card>
 
       {alternatives.length > 0 && (
         <section>

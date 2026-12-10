@@ -99,6 +99,21 @@ export function rankByCost(models: Model[], w: Workload, required: Capability[] 
   }));
 }
 
+/**
+ * Budget mode: the most capable model whose monthly cost fits the budget.
+ * Ranks by intelligence index (unbenchmarked models count as lowest), then
+ * cheaper wins a tie. Returns null when nothing fits.
+ */
+export function bestWithinBudget(ranked: RankedEstimate[], budgetUsd: number): RankedEstimate | null {
+  const fits = ranked.filter((r) => r.cost.totalUsd <= budgetUsd);
+  if (!fits.length) return null;
+  return fits.reduce((best, r) => {
+    const a = r.model.intelligenceIndex ?? -1;
+    const b = best.model.intelligenceIndex ?? -1;
+    return a > b || (a === b && r.cost.totalUsd < best.cost.totalUsd) ? r : best;
+  });
+}
+
 /** Preset workloads shown in the simulator (monthly volumes). */
 export const WORKLOAD_PRESETS = [
   { id: "chatbot", label: "Chatbot", hint: "Customer support bot, ~50k conversations", inputTokens: 40_000_000, outputTokens: 10_000_000, cachedInputRatio: 0.3 },

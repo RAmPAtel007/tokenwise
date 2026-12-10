@@ -6,7 +6,7 @@ import { getAllModels } from "@/server/repo";
 export const metadata: Metadata = { title: "Value map" };
 
 export default async function MapPage() {
-  const models = (await getAllModels()).map(toView);
+  const models = (await getAllModels()).map((m) => toView(m));
   return (
     <div className="space-y-8">
       <header className="max-w-3xl">

@@ -37,6 +37,8 @@ export const estimateRequestSchema = z.object({
   outputTokens: z.number().int().min(0).max(1e12),
   cachedInputRatio: z.number().min(0).max(1).default(0),
   requiredCapabilities: z.array(z.enum(CAPABILITIES)).max(CAPABILITIES.length).default([]),
+  /** Optional monthly budget in USD: enables "smartest model that fits". */
+  budgetUsd: z.number().min(0).max(1e9).optional(),
   limit: z.number().int().min(1).max(100).optional(),
 });
 export type EstimateRequest = z.input<typeof estimateRequestSchema>;
@@ -75,6 +77,12 @@ export const submissionSchema = z.discriminatedUnion("type", [
 ], { error: "Choose a submission type: \"price_change\" or \"new_model\"" });
 export type SubmissionInput = z.input<typeof submissionSchema>;
 export type Submission = z.output<typeof submissionSchema>;
+
+/** PATCH /api/submissions/[id] body */
+export const moderationSchema = z.object({
+  action: z.enum(["accept", "reject"]),
+  note: z.string().trim().max(300).optional(),
+});
 
 /** Flatten Zod issues into { field: message } for forms and API errors. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {

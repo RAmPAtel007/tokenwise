@@ -38,6 +38,23 @@ export interface Model {
 export interface ModelView extends Model {
   /** Blended USD per 1M tokens at a 3:1 input:output mix (industry convention). */
   blendedPrice: number;
+  /** Most recent accepted community price change, if any. */
+  priceChange?: PriceChange;
+}
+
+export interface PriceChange {
+  /** % change vs the previous price, e.g. -25 */
+  inputPct: number;
+  outputPct: number;
+  at: string;
+}
+
+export interface PricePoint {
+  input: number;
+  output: number;
+  source: "seed" | "submission";
+  submissionId: number | null;
+  at: string;
 }
 
 export const CAPABILITY_LABELS: Record<Capability, string> = {

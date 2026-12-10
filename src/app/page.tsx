@@ -3,14 +3,14 @@ import { blendedPrice } from "@/lib/cost";
 import { providerFacets, queryModels } from "@/lib/filter";
 import { formatPrice, formatTokens } from "@/lib/format";
 import { parseModelQuery, serializeModelQuery } from "@/lib/schemas";
-import { getAllModels } from "@/server/repo";
+import { getAllModels, getRecentPriceChanges } from "@/server/repo";
 
 export default async function ExplorePage({ searchParams }: PageProps<"/">) {
   // First paint is server-rendered from the same query logic the API uses,
   // so a shared link like /?caps=vision&maxPrice=1 loads with results — no spinner.
   const query = parseModelQuery(await searchParams);
-  const all = await getAllModels();
-  const { items, catalogSize } = queryModels(all, query);
+  const [all, changes] = await Promise.all([getAllModels(), getRecentPriceChanges()]);
+  const { items, catalogSize } = queryModels(all, query, changes);
   const prices = all.map(blendedPrice).filter((p) => p > 0);
   const scale = { minPrice: Math.min(...prices), maxPrice: Math.max(...prices), maxContext: Math.max(...all.map((m) => m.contextWindow)) };
   const providers = providerFacets(all);

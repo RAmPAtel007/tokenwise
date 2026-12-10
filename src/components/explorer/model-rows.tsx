@@ -51,6 +51,14 @@ function Row({ m, i, cost, maxCost, pinned, scale }: { m: ModelView; i: number; 
             <ProviderDot id={m.providerId} />
             <span className="truncate text-[15px] font-medium group-hover:underline group-hover:decoration-accent group-hover:underline-offset-4">{m.name}</span>
             <SpeedGlyph tier={m.speedTier} />
+            {m.priceChange && m.priceChange.inputPct !== 0 && (
+              <span
+                title={`Community-verified price change on ${m.priceChange.at.slice(0, 10)}`}
+                className={cn("num rounded-full px-1.5 py-px text-[10px] font-semibold", m.priceChange.inputPct < 0 ? "bg-good-soft text-good" : "bg-bad-soft text-bad")}
+              >
+                {m.priceChange.inputPct < 0 ? "Price cut " : "Price up "}{m.priceChange.inputPct > 0 ? "+" : ""}{m.priceChange.inputPct}%
+              </span>
+            )}
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 pl-5 text-xs text-ink-3">
             <span>{m.provider}</span>

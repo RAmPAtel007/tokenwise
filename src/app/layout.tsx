@@ -32,7 +32,7 @@ const themeScript = `try{var t=JSON.parse(localStorage.getItem('tokenwise:theme'
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // The catalog is tiny (≈30 rows); the palette, duel tray and submit form all
   // need it, so it's read once here and handed to those client components.
-  const catalog = (await getAllModels()).map(toView);
+  const catalog = (await getAllModels()).map((m) => toView(m));
 
   return (
     <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${serif.variable} antialiased`}>

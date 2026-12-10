@@ -1,6 +1,6 @@
 import "server-only";
 import type { Submission } from "@/lib/schemas";
-import type { Model } from "@/lib/types";
+import type { Model, PriceChange, PricePoint } from "@/lib/types";
 import { getDb } from "./db";
 
 /** Data access. Route handlers and pages call these; nothing else touches SQL. */
@@ -22,6 +22,8 @@ export interface StoredSubmission {
   payload: Submission;
   status: "pending" | "accepted" | "rejected";
   createdAt: string;
+  reviewedAt: string | null;
+  reviewNote: string | null;
 }
 
 export async function createSubmission(s: Submission): Promise<StoredSubmission> {
@@ -52,5 +54,43 @@ function fromRow(r: Record<string, unknown>): StoredSubmission {
     payload: JSON.parse(String(r.payload)),
     status: r.status as StoredSubmission["status"],
     createdAt: String(r.created_at),
+    reviewedAt: (r.reviewed_at as string | null) ?? null,
+    reviewNote: (r.review_note as string | null) ?? null,
   };
+}
+
+/* ── Price history ──────────────────────────────────────────────────────── */
+
+export async function getPriceHistory(modelId: string): Promise<PricePoint[]> {
+  const { rows } = await (await getDb()).execute({
+    sql: "SELECT input_price, output_price, source, submission_id, effective_at FROM price_history WHERE model_id = ? ORDER BY effective_at, id",
+    args: [modelId],
+  });
+  return rows.map((r) => ({
+    input: Number(r.input_price),
+    output: Number(r.output_price),
+    source: r.source as PricePoint["source"],
+    submissionId: r.submission_id == null ? null : Number(r.submission_id),
+    at: String(r.effective_at),
+  }));
+}
+
+/** Latest community price change per model (vs the price before it), for explorer badges. */
+export async function getRecentPriceChanges(): Promise<Map<string, PriceChange>> {
+  const { rows } = await (await getDb()).execute("SELECT model_id, input_price, output_price, source, effective_at FROM price_history ORDER BY model_id, effective_at, id");
+  const byModel = new Map<string, { input: number; output: number; source: string; at: string }[]>();
+  for (const r of rows) {
+    const list = byModel.get(String(r.model_id)) ?? [];
+    list.push({ input: Number(r.input_price), output: Number(r.output_price), source: String(r.source), at: String(r.effective_at) });
+    byModel.set(String(r.model_id), list);
+  }
+  const out = new Map<string, PriceChange>();
+  for (const [id, list] of byModel) {
+    const last = list.at(-1)!;
+    const prev = list.at(-2);
+    if (!prev || last.source !== "submission") continue;
+    const pct = (a: number, b: number) => (a > 0 ? Math.round(((b - a) / a) * 1000) / 10 : 0);
+    out.set(id, { inputPct: pct(prev.input, last.input), outputPct: pct(prev.output, last.output), at: last.at });
+  }
+  return out;
 }
